@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createCanvas, loadImage, Image } from "@napi-rs/canvas";
 import type { Canvas } from "@napi-rs/canvas";
 
 import * as epdoptimize from "epdoptimize";
@@ -42,7 +42,7 @@ app.use(limiter);
 
 app.use(helmet());
 
-export function rotateImage(
+export async function rotateImage(
   image: Image,
   angle: number
 
@@ -52,24 +52,21 @@ export function rotateImage(
     throw new Error(`Invalid angle: ${angle}`);
   }
 
-  var w = image.width;
-  var h = image.height;
-
-  if (angle === 90 || angle === 270) {
-    w = image.height;
-    h = image.width;
-  } 
+  const swap = angle === 90 || angle === 270;
+  const w = swap ? image.height : image.width;
+  const h = swap ? image.width : image.height;
 
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
 
-  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.translate(w / 2, h / 2);
 
   ctx.rotate((angle * Math.PI) / 180);
 
   ctx.drawImage(image, -image.width / 2, -image.height / 2);
 
-  return canvas;
+  return loadImage(canvas.toBuffer('image/png'));
+
 }
 
 function isValidHttpUrl(urlString: string): boolean {
@@ -153,7 +150,7 @@ app.get(['/', '/ditherproxy'], async (req: Request, res: Response) => {
       rotate = "0";
     }
 
-    if (!["0", "90", "180", "270"].includes(rotate)) {
+    if (!["0", "90", "180", "270"].includes(rotate as string)) {
       return res.status(400).send(`Invalid angle: ${rotate}`);
     }
 
@@ -182,7 +179,7 @@ app.get(['/', '/ditherproxy'], async (req: Request, res: Response) => {
 
         if (angle > 0)
         {
-          img = rotateImage(img, angle);
+          img = await rotateImage(img, angle);
         }
 
         var ditherCanvas = await dither(img,config);

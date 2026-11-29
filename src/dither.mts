@@ -33,13 +33,13 @@ export async function dither(
         palette = eval("epdoptimize."+palette);
     }
 
-    await epdoptimize.ditherImage(src, int, {
+    await epdoptimize.ditherImage(src as epdoptimize.CanvasLike, int as epdoptimize.CanvasLike, {
         ...config.imageAdjustmentOptions,
         ...config.canvasDitherOptions,
 	    palette : palette
     } );
         
-    epdoptimize.replaceColors(int, dst, palette as epdoptimizetype.PaletteColorEntry[]);
+    epdoptimize.replaceColors(int as epdoptimize.CanvasLike, dst as epdoptimize.CanvasLike, palette as epdoptimizetype.PaletteColorEntry[]);
 
     return dst;
 }
