@@ -160,6 +160,13 @@ app.get(['/', '/ditherproxy'], async (req: Request, res: Response) => {
       return res.status(400).send("Missing required parameters: url and jsonurl");
     }
 
+    // allow url query parameters without protocol prefix (needed for home assistant)
+
+    const ensureProtocol = (u: string): string => /^https?:\/\//i.test(u) ? u : `https://${u}`;
+
+    if (typeof imageUrl === 'string') imageUrl = ensureProtocol(imageUrl);
+    if (typeof jsonUrl === 'string') jsonUrl = ensureProtocol(jsonUrl);
+
     if (!isValidHttpUrl(imageUrl as string)) {
       return res.status(400).send(`imageurl is not a valid url ${imageUrl}`);
     }
